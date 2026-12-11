@@ -58,7 +58,7 @@ const send = (env, chat_id, text, reply_markup) => tg(env, "sendMessage", { chat
 const edit = (env, chat_id, message_id, text, reply_markup) => tg(env, "editMessageText", { chat_id, message_id, text, parse_mode: "HTML", ...(reply_markup ? { reply_markup } : {}) });
 const answer = (env, callback_query_id, text, show_alert) => tg(env, "answerCallbackQuery", { callback_query_id, ...(text ? { text } : {}), ...(show_alert ? { show_alert: true } : {}) });
 const pin = (env, chat_id, message_id) => tg(env, "pinChatMessage", { chat_id, message_id, disable_notification: true });
-const isAdmin = id => ADMIN_IDS.has(Number(id));
+const isAdmin = (id, env) => ADMIN_IDS.has(Number(id)) || (env.ADMIN_ID && Number(id) === Number(env.ADMIN_ID));
 const esc = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const kb = rows => ({ inline_keyboard: rows });
 const adminKb = () => kb([
@@ -153,7 +153,7 @@ async function safeEdit(env, cb, text, keyboard) {
   catch (e) { if (!String(e.description || e.message).toLowerCase().includes("message is not modified")) throw e; }
 }
 async function handleMessage(m, env) {
-  if (!m.from || !isAdmin(m.from.id)) return;
+  if (!m.from || !isAdmin(m.from.id, env)) return;
   const text = (m.text || "").trim();
   if (!text) return;
   if (text === "/setup_scoreboard" || text.startsWith("/setup_scoreboard@")) {
@@ -207,7 +207,7 @@ async function handleMessage(m, env) {
 }
 async function handleCallback(c, env) {
   const u = c.from;
-  if (!isAdmin(u.id)) { await answer(env, c.id, "⛔ Эта функция доступна только администраторам.", true); return; }
+  if (!isAdmin(u.id, env)) { await answer(env, c.id, "⛔ Эта функция доступна только администраторам.", true); return; }
   const d = c.data || "", chatId = c.message?.chat?.id, messageId = c.message?.message_id;
   if (!chatId || !messageId) { await answer(env, c.id); return; }
   if (d === "home") {
