@@ -27,3 +27,15 @@ CREATE TABLE IF NOT EXISTS scoreboard_config (
 CREATE TABLE IF NOT EXISTS pending_actions (
  user_id INTEGER PRIMARY KEY, action TEXT NOT NULL, team_id INTEGER NOT NULL
 );
+
+INSERT INTO teams(name,score) VALUES
+ ('Да, это жестко',0),
+ ('эщкерешки',0),
+ ('3 дистрикт',0),
+ ('Райан Пингослинг',0),
+ ('Пив Таблет',0),
+ ('отдел подачи',0),
+ ('7Я',0),
+ ('Еще один пивной отряд',0),
+ ('99 ПРОБЛЕМ',0),
+ ('арбуз 10кг',0);
