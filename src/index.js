@@ -97,11 +97,13 @@ async function clearPending(env, userId) {
   await env.DB.prepare("DELETE FROM pending_actions WHERE user_id=?").bind(userId).run();
 }
 async function addPoints(env, t, points, user, activity) {
-  const updated = await env.DB.prepare("UPDATE teams SET score=score+? WHERE id=? RETURNING score").bind(points, t.id).first();
-  if (!updated) return null;
-  await env.DB.prepare("INSERT INTO points_history(team_id,team_name,points,new_score,user_id,username,first_name,activity) VALUES(?,?,?,?,?,?,?,?)")
-    .bind(t.id, t.name, points, updated.score, user.id, user.username || null, user.first_name || null, activity || null).run();
-  return updated.score;
+  const results = await env.DB.batch([
+    env.DB.prepare("UPDATE teams SET score=score+? WHERE id=? RETURNING score").bind(points, t.id),
+    env.DB.prepare("INSERT INTO points_history(team_id,team_name,points,new_score,user_id,username,first_name,activity) VALUES(?,?,?,(SELECT score FROM teams WHERE id=?),?,?,?,?)")
+      .bind(t.id, t.name, points, t.id, user.id, user.username || null, user.first_name || null, activity || null),
+  ]);
+  const updated = results[0]?.results?.[0];
+  return updated ? updated.score : null;
 }
 async function scoreboardText(env) {
   const list = (await teams(env)).sort((a,b) => Number(b.score)-Number(a.score));
