@@ -1,6 +1,6 @@
-# PING TABLET Camp bot — Cloudflare Workers
+# PING TABLET Camp bot — Cloudflare Workers + KV
 
-Новая версия запускается на Cloudflare Workers: Telegram webhook + Cloudflare D1.
+Бот работает на Cloudflare Workers: Telegram webhook + Cloudflare KV. Отдельная SQL-база не нужна.
 Python-файлы исходной версии оставлены как резервная копия; Worker их не запускает.
 
 ## Возможности
@@ -10,19 +10,18 @@ Python-файлы исходной версии оставлены как рез
 - Переименование команд.
 - Общий рейтинг и история последних 50 начислений.
 - Закреплённый рейтинг через /setup_scoreboard.
-- Промежуточное действие администратора хранится в D1.
+- Команды, очки, история, настройки рейтинга и незавершённые действия хранятся в KV.
 
 Права доступа оставлены как в исходном коде: действия доступны только ADMIN_IDS.
 
-## 1. Создать D1
-Cloudflare Dashboard → Workers & Pages → D1 SQL Database → Create database.
-Название: ptpointszima-db.
-Скопируй Database ID и замени REPLACE_WITH_D1_DATABASE_ID в wrangler.toml.
+## 1. Создать KV namespace
+Cloudflare Dashboard → Workers & Pages → KV → Create namespace.
+Название: ptpointszima-store.
+Скопируй Namespace ID и замени REPLACE_WITH_KV_NAMESPACE_ID в wrangler.toml.
 
-## 2. Установить Wrangler и применить миграцию
+## 2. Установить Wrangler
 npm install
 npx wrangler login
-npx wrangler d1 migrations apply ptpointszima-db --remote
 
 ## 3. Добавить секреты
 npx wrangler secret put BOT_TOKEN
@@ -53,6 +52,7 @@ Build/deploy command: npx wrangler deploy. Root directory: /.
 Добавь BOT_TOKEN и WEBHOOK_SECRET в настройках Worker как secrets.
 
 ## Важно
+- KV подходит для этого сценария, поскольку баллы начисляет один администратор. KV обновляется не мгновенно во всех регионах, поэтому не стоит делать параллельные массовые изменения.
 - Не запускай polling-версию одновременно с webhook на том же токене.
-- Сначала создай D1, задеплой Worker и проверь webhook; только после этого останови старый процесс.
+- Сначала создай KV, задеплой Worker и проверь webhook; только после этого останови старый процесс.
 - Старые Python-файлы оставлены в репозитории для отката.
